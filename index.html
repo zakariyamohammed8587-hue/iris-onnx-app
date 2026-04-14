@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Iris Predictor</title>
+
+    <!-- ONNX Runtime -->
+    <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js"></script>
+</head>
+
+<body>
+
+<h2>Iris Prediction App</h2>
+
+<input id="f1" placeholder="Sepal Length"><br><br>
+<input id="f2" placeholder="Sepal Width"><br><br>
+<input id="f3" placeholder="Petal Length"><br><br>
+<input id="f4" placeholder="Petal Width"><br><br>
+
+<button onclick="predict()">Predict</button>
+
+<h3 id="status">Loading model...</h3>
+<h3 id="result"></h3>
+
+<script>
+let session;
+
+// Load ONNX model
+async function loadModel() {
+    try {
+        session = await ort.InferenceSession.create("model.onnx");
+        document.getElementById("status").innerText = "Model Loaded";
+        console.log("Model Loaded");
+    } catch (error) {
+        document.getElementById("status").innerText = "Error loading model";
+        console.error(error);
+    }
+}
+
+// Call load function
+loadModel();
+
+// Prediction function
+async function predict() {
+
+    if (!session) {
+        alert("Waiting till model loaded successfully!");
+        return;
+    }
+
+    // Get inputs
+    let f1 = parseFloat(document.getElementById("f1").value);
+    let f2 = parseFloat(document.getElementById("f2").value);
+    let f3 = parseFloat(document.getElementById("f3").value);
+    let f4 = parseFloat(document.getElementById("f4").value);
+
+    if (isNaN(f1) || isNaN(f2) || isNaN(f3) || isNaN(f4)) {
+        alert("Please enter all values correctly");
+        return;
+    }
+
+    // Create tensor
+    let input = new Float32Array([f1, f2, f3, f4]);
+    const tensor = new ort.Tensor("float32", input, [1, 4]);
+
+    const feeds = { input: tensor };
+
+    // Run model
+    const results = await session.run(feeds);
+
+    const output = results.output.data;
+
+    // Get prediction
+    let prediction = output.indexOf(Math.max(...output));
+
+    let classes = ["Setosa", "Versicolor", "Virginica"];
+
+    document.getElementById("result").innerText =
+        "Prediction: " + classes[prediction];
+}
+</script>
+
+</body>
+</html>
